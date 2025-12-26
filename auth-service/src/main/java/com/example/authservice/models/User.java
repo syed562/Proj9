@@ -36,8 +36,8 @@ public class User {
 	private String email;
     public boolean isPasswordExpired() {
         return passwordLastChangedAt != null &&
-                passwordLastChangedAt.isBefore(LocalDateTime.now().minusDays(90));
-//        minusDays(90)
+                passwordLastChangedAt.isBefore(LocalDateTime.now().minusSeconds(40));
+
     }
     public LocalDateTime getPasswordLastChangedAt() {
         return passwordLastChangedAt;

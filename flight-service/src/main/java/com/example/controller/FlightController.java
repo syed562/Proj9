@@ -2,6 +2,7 @@ package com.example.controller;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,8 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.exception.ResourceNotFoundException;
 import com.example.model.Flight;
+import com.example.repository.SeatRepository;
 import com.example.request.FlightRequest;
 import com.example.request.SearchRequest;
+import com.example.request.SeatResponse;
 import com.example.service.FlightService;
 
 import jakarta.validation.Valid;
@@ -27,15 +30,18 @@ class FlightController {
 
 	private final FlightService flightService;
 
-	public FlightController(FlightService flightService) {
-		this.flightService = flightService;
-	}
+	private final SeatRepository seatRepo;
+
+public FlightController(FlightService flightService,
+                        SeatRepository seatRepo) {
+    this.flightService = flightService;
+    this.seatRepo = seatRepo;
+}
 
 	@PostMapping("register")
 	public ResponseEntity<Integer> registerFlightByID(@Valid @RequestBody FlightRequest req) {
 		return flightService.registerFlightByIDService(req);
-
-	}
+}
 
 	@GetMapping("getFlightById/{id}")
 	public ResponseEntity<Flight> getByID(@PathVariable int id) throws ResourceNotFoundException {
@@ -71,5 +77,14 @@ class FlightController {
 		flightService.releaseSeats(id, seats);
 		return ResponseEntity.ok().build();
 	}
+
+	@GetMapping("/{flightId}/seats")
+public List<SeatResponse> getSeats(@PathVariable Integer flightId) {
+    return seatRepo.findByFlightId(flightId)
+            .stream()
+            .map(seat -> new SeatResponse(seat.getSeatNo(), seat.isBooked()))
+            .toList();
+}
+
 
 }

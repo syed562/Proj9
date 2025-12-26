@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.*;
 
 @Data
 @Builder
@@ -16,8 +17,8 @@ public class BookTicketRequest {
 	private Integer flightId;
 	@NotNull
 	private Integer passengerId;
-//	@NotNull
-//	private String seatNo;
+
 	@NotNull
-	private Integer numberOfSeats;
+	//private Integer numberOfSeats;
+	private List<String> seatNumbers;
 }

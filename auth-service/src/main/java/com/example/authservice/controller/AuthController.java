@@ -6,7 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-
+  import java.time.Duration;
+import java.time.LocalDateTime;
 import com.example.authservice.models.ChangePasswordRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -54,14 +55,15 @@ public class AuthController {
 	@Autowired
 	RoleRepository roleRepository;
 
-	@Autowired // bcrypt password encoder
+	@Autowired
 	PasswordEncoder encoder;
-	// bcrypt encodes by default and decodes by matching hashes
 
 	@Autowired
 	JwtUtils jwtUtils;
 
-    //changing password controller
+  
+
+
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(
             Authentication authentication,
@@ -90,10 +92,7 @@ public class AuthController {
     }
 
 
-    // @AuthenticationPrincipal UserDetailsImpl userDetails
-	// is NOT coming from the request body / query / headers.
-	// It is injected by Spring Security, after authentication succeeds.
-	// @AuthenticationPrincipal resolves from SecurityContext
+  
 	@GetMapping("/me")
 	public ResponseEntity<?> getCurrentUser(@AuthenticationPrincipal UserDetailsImpl userDetails) {
 

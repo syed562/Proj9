@@ -78,7 +78,7 @@ this.kafkaTemplate = kafkaTemplate;
 
 	    flightInterface.releaseSeats(
 	            ticket.getFlightId(),
-	            ticket.getNumberOfSeats()
+	            ticket.getSeatNumbers().size()
 	    );
 
 	    ticket.setBooked(false);
@@ -89,11 +89,11 @@ this.kafkaTemplate = kafkaTemplate;
 
 
 
-	@Transactional
+	/*@Transactional
 	public ResponseEntity<String> bookTicketService(BookTicketRequest req) {
 
 		// 1. Reduce seats in Flight Service FIRST
-		if (req.getNumberOfSeats() <= 0) {
+		if (req.getSeatNumbers().size() <= 0) {
 		    throw new IllegalArgumentException("Number of seats must be positive");
 		}
 
@@ -122,7 +122,45 @@ this.kafkaTemplate = kafkaTemplate;
 		    logger.error("Kafka failed for PNR {}: {}", pnr, ex.getMessage());
 		}
 		return ResponseEntity.ok(pnr);
-	}
+	}*/
+
+	public ResponseEntity<String> bookTicketService(BookTicketRequest req) {
+
+    if (req.getSeatNumbers() == null || req.getSeatNumbers().isEmpty()) {
+        throw new IllegalArgumentException("At least one seat must be selected");
+    }
+
+    flightInterface.reserveSeatsBySeatNumbers(
+            req.getFlightId(),
+            req.getSeatNumbers()
+    );
+
+    String pnr = UUID.randomUUID().toString().substring(0, 8);
+
+    Ticket ticket = Ticket.builder()
+            .pnr(pnr)
+            .passengerId(req.getPassengerId())
+            .flightId(req.getFlightId())
+            .seatNumbers(req.getSeatNumbers())
+            .booked(true)
+            .build();
+
+    ticketRepository.save(ticket);
+
+    PassengerDetailsResponse passenger =
+            passengerInterface.getPassengerDetails(req.getPassengerId()).getBody();
+
+    kafkaTemplate.send("ticket-confirmation",
+            new TicketBookedEvent(
+                    passenger.getEmail(),
+                    pnr,
+                    req.getFlightId(),
+                    req.getSeatNumbers().size()
+            ));
+
+    return ResponseEntity.ok(pnr);
+}
+
 
 	@CircuitBreaker(name = "flightService", fallbackMethod = "getByPnrFallback")
 	public ResponseEntity<TicketResponse> getByPnrService(String pnr) {
@@ -147,7 +185,7 @@ this.kafkaTemplate = kafkaTemplate;
 		TicketResponse res = TicketResponse.builder().name(passenger.getName()).email(passenger.getEmail())
 				.origin(flight.getOrigin()).destination(flight.getDestination()).pnr(ticket.getPnr())
 				.arrivalTime(flight.getArrivalTime()).departureTime(flight.getDepartureTime())
-				.numberOfSeats(ticket.getNumberOfSeats()).id(ticket.getTicketId()).booked(ticket.isBooked()).build();
+				.numberOfSeats(ticket.getSeatNumbers().size()).id(ticket.getTicketId()).booked(ticket.isBooked()).build();
 
 		return ResponseEntity.ok(res);
 	}
@@ -187,7 +225,7 @@ this.kafkaTemplate = kafkaTemplate;
 			return TicketResponse.builder().name(passenger.getName()).email(passenger.getEmail())
 					.origin(flight.getOrigin()).destination(flight.getDestination()).pnr(ticket.getPnr())
 					.arrivalTime(flight.getArrivalTime()).departureTime(flight.getDepartureTime())
-					.numberOfSeats(ticket.getNumberOfSeats()).id(ticket.getTicketId()).booked(ticket.isBooked()).build();
+					.numberOfSeats(ticket.getSeatNumbers().size()).id(ticket.getTicketId()).booked(ticket.isBooked()).build();
 
 		}).toList();
 
